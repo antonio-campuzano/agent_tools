@@ -14,7 +14,7 @@ class ConversationManager:
         self.agent = agent
 
     def print_actions(self,actions):
-        print(f"{Fore.YELLOW}[DEBUG] Actions (State: {self.memory.current_response.conversation_state}):{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}[DEBUG] Actions:{Style.RESET_ALL}")
         if not actions:
             print(f"{Fore.RED}  No actions.{Style.RESET_ALL}")
             return
@@ -30,7 +30,7 @@ class ConversationManager:
     def send_message(self,user_input): # we can use different models here ? 
         self.memory.add("user", user_input)
         response = self.client.models.generate_content(
-                        model="gemini-2.0-flash", 
+                        model="gemini-2.0-flash", # gemini-2.0-flash-lite 
                         contents=self.memory.messages,
                         config={
                             "response_mime_type": "application/json",
