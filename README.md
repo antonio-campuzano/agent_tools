@@ -25,6 +25,28 @@ LLM/
   main.py                         # Entrypoint; selects the agent to run
 ```
 
+## Configure your API key (do not commit secrets)
+
+- `main.py` reads the API key from environment variable `LLM_API_KEY`. You must create a local `.env` file yourself and paste your key there.
+- Steps:
+  1) Create a file named `.env` in the project root (same folder as `main.py`).
+  2) Paste your key in this exact format (no quotes):
+     `LLM_API_KEY=YOUR_REAL_KEY`
+  3) Ensure `.env` is in `.gitignore` so it is never committed.
+
+Examples:
+- Windows PowerShell (current session only):
+```powershell
+$env:LLM_API_KEY = "YOUR_REAL_KEY"
+python .\main.py
+```
+- Windows PowerShell (persist for user profile):
+```powershell
+[System.Environment]::SetEnvironmentVariable("LLM_API_KEY", "YOUR_REAL_KEY", "User")
+```
+
+Tip: Never replace the placeholder in code; keep the real key only in your local environment.
+
 ## How the system works (high level)
 
 - The LLM generates a structured `Response` that contains zero or more `Action` objects.
