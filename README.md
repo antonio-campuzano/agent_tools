@@ -34,18 +34,15 @@ LLM/
      `LLM_API_KEY=YOUR_REAL_KEY`
   3) Ensure `.env` is in `.gitignore` so it is never committed.
 
-Examples:
-- Windows PowerShell (current session only):
-```powershell
-$env:LLM_API_KEY = "YOUR_REAL_KEY"
-python .\main.py
-```
-- Windows PowerShell (persist for user profile):
-```powershell
-[System.Environment]::SetEnvironmentVariable("LLM_API_KEY", "YOUR_REAL_KEY", "User")
-```
+## Getting API key
 
-Tip: Never replace the placeholder in code; keep the real key only in your local environment.
+### Gemini (currently the only one supported)
+
+1. Go to Google AI Studio: [Google AI Studio](https://aistudio.google.com/prompts/new_chat)
+2. Click "Get API Key".
+3. Create an API key and copy it.
+4. Paste it into your local `.env` file as:
+   `LLM_API_KEY=YOUR_REAL_KEY`
 
 ## How the system works (high level)
 
