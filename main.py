@@ -13,6 +13,8 @@ from agents.GitOpsAgent.GitOpsAgent import GitOpsAgent
 from agents.CmdOpsAgent.CmdOpsAgent import CmdOpsAgent
 from agents.BetaAgent.BetaAgent import BetaAgent
 import os
+
+from agents.PoC_BreAgent.BreAgent import BreAgent
 try:
     from dotenv import load_dotenv
     load_dotenv()
@@ -25,8 +27,8 @@ def main():
 
     #agent = BetaAgent() # Here you call the agent you want to chat to
     #agent = CmdOpsAgent() # Here you call the agent you want to chat to
-    agent = DummyAgent() # Here you call the agent you want to chat to
-
+    agent = BreAgent() # Here you call the agent you want to chat to
+    
     conversation = ConversationManager(API_KEY, agent)
     conversation.start_conversation()
 

@@ -24,3 +24,13 @@ class AgentBase(ABC):
         Should be implemented by subclasses.
         """
         pass
+
+    @abstractmethod
+    def wait_confirmation_actions(self, action: Action, backend_response: BackendResponse) -> BackendResponse:
+        """
+        Abstract method to provide a confirmation message to the user.
+        Each agent must decide what to display when waiting for confirmation.
+        Should return a string (e.g., plain English + expression proposal) 
+        or None if nothing should be shown.
+        """
+        pass

@@ -30,7 +30,7 @@ class ConversationManager:
     def send_message(self,user_input): # we can use different models here ? 
         self.memory.add("user", user_input)
         response = self.client.models.generate_content(
-                        model="gemini-2.0-flash", # gemini-2.0-flash-lite 
+                        model="gemini-2.0-flash-lite", # gemini-2.0-flash-lite 
                         contents=self.memory.messages,
                         config={
                             "response_mime_type": "application/json",
@@ -117,6 +117,25 @@ class ConversationManager:
                 self.send_message(f"This is not the user. This is the conversation data you just requested : \n {conversation_data}")
             return 
 
+    def handle_waiting_confirmation(self):
+        """Delegate proposal rendering to the agent (no execute_action here)."""
+        response = self.memory.current_response
+        if not response or not response.actions:
+            return
+
+        for action in response.actions:
+            if not self.action_is_allowed():
+                continue
+
+            # Let the agent build the confirmation payload
+            proposal: BackendResponse = self.agent.wait_confirmation_actions(action, None)
+
+            # Persist and show
+            if proposal and proposal.success and proposal.data:
+                self.memory.add_entity(proposal.entity, proposal.data)
+
+            if proposal and proposal.message:
+                print(f"{Fore.BLUE}PROPOSAL{Style.RESET_ALL}\n{proposal.message}\n")
     def start_conversation(self):
 
         while True:
@@ -126,3 +145,6 @@ class ConversationManager:
             
             self.send_message(user_input)   
             self.apply_actions()
+            # If we are waiting for confirmation, we may need to show user some information that LLM wants to display
+            if self.memory.current_response.conversation_state == ConversationState.WAITING_CONFIRMATION:
+                self.handle_waiting_confirmation()

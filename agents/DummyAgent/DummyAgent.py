@@ -10,7 +10,6 @@ import datetime
 import datetime
 import tzlocal
 
-
 class DummyAgent(AgentBase):
     """
     Dummy agent that does nothing but serves as a template for new agents.

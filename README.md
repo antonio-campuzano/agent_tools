@@ -51,7 +51,7 @@ LLM/
   - gemini-2.5-flash: Great price/performance; good default for general tasks with adaptive thinking.
   - gemini-2.5-flash-lite: Most cost‑efficient, lowest latency; use for high‑throughput/simple tasks.
   - gemini-2.0-flash: Strong realtime streaming and speed; good for next‑gen features when 2.5 is not needed.
-  - gemini-2.0-flash-lite: Cost efficiency and low latency in the 2.0 family. Personally I use this for development.
+  - gemini-2.0-flash-lite: Most cost-effective and lowest latency option in the 2.0 family. Recommended for development or high-throughput scenarios. If your tasks are too complex for this model, switch to gemini-2.0-flash for better capability.
 - Where to set the model in this repo:
   - See `ConversationManager.send_message()` where the model is set when generating content. Update the `model` argument there (e.g., `gemini-2.5-flash` ↔ `gemini-2.5-pro` or `gemini-2.0-flash`). Choose based on your latency/cost vs quality needs documented above.
 
