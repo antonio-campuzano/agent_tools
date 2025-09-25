@@ -32,7 +32,7 @@ def main():
     adapter = RithumLlmApiAdapter(api_token=RITHUM_TOKEN)
 
     # === Choose LLM backend ===
-    USE_OTHER_ADAPTER = False  # Set to False to use Gemini
+    USE_OTHER_ADAPTER = True  # Set to False to use Gemini
 
     if USE_OTHER_ADAPTER:
         # Run with Ollama (local model, e.g., Qwen3 8B)
