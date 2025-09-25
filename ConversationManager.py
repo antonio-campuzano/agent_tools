@@ -8,12 +8,13 @@ from models.SessionMemory import SessionMemory
 from colorama import Fore, Style
 
 class ConversationManager:
-    def __init__(self, api_key: str, agent: AgentBase):
+    def __init__(self,llm_adapter, api_key: str, agent: AgentBase):
         self.memory = SessionMemory(agent.system_prompt)
-        self.client = genai.Client(api_key=api_key)
+        #self.client = genai.Client(api_key=api_key)
         self.agent = agent
-
+        self.llm = llm_adapter
     def print_actions(self,actions):
+        print(f"{Fore.YELLOW}[DEBUG] State:{self.memory.current_response.conversation_state}{Style.RESET_ALL}")
         print(f"{Fore.YELLOW}[DEBUG] Actions:{Style.RESET_ALL}")
         if not actions:
             print(f"{Fore.RED}  No actions.{Style.RESET_ALL}")
@@ -27,20 +28,30 @@ class ConversationManager:
             else:
                 print(f"     {Fore.MAGENTA}(No params){Style.RESET_ALL}")
 
-    def send_message(self,user_input): # we can use different models here ? 
-        self.memory.add("user", user_input)
-        response = self.client.models.generate_content(
-                        model="gemini-2.0-flash-lite", # gemini-2.0-flash-lite 
-                        contents=self.memory.messages,
-                        config={
-                            "response_mime_type": "application/json",
-                            "response_schema": Response,
-                        },
-                    )
-        self.memory.current_response = response.parsed
-        self.memory.add("model", response.text)     
-        print(f"{Fore.GREEN}Gemini:{Style.RESET_ALL} {self.memory.current_response.text}\n")
-        self.print_actions(self.memory.current_response.actions)
+    # def send_message(self,user_input): # we can use different models here ? 
+    #     self.memory.add("user", user_input)
+    #     response = self.client.models.generate_content(
+    #                     model="gemini-2.0-flash-lite", # gemini-2.0-flash-lite 
+    #                     contents=self.memory.messages,
+    #                     config={
+    #                         "response_mime_type": "application/json",
+    #                         "response_schema": Response,
+    #                     },
+    #                 )
+    #     self.memory.current_response = response.parsed
+    #     self.memory.add("model", response.text)     
+    #     print(f"{Fore.GREEN}Gemini:{Style.RESET_ALL} {self.memory.current_response.text}\n")
+    #     self.print_actions(self.memory.current_response.actions)
+    #     return response
+
+    def send_message(self, user_input: str):
+        self.memory.add("user", user_input)           
+        messages = self.memory.messages               
+        response = self.llm.complete(messages, response_model=Response)  
+        self.memory.current_response = response
+        self.memory.add("model", response.text)
+        print(f"{Fore.GREEN}Model:{Style.RESET_ALL} {response.text}\n")
+        self.print_actions(response.actions)
         return response
 
     def action_is_allowed(self):
@@ -139,9 +150,10 @@ class ConversationManager:
     def start_conversation(self):
 
         while True:
-            user_input = input("User : ").strip()
-            if user_input.lower() in {"exit", "quit"}:
-                break
+            if self.memory.current_response is None or self.memory.current_response.conversation_state != ConversationState.RETRIEVING_USER_DATA:
+                user_input = input("User : ").strip()
+                if user_input.lower() in {"exit", "quit"}:
+                    break
             
             self.send_message(user_input)   
             self.apply_actions()
