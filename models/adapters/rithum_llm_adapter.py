@@ -1,3 +1,4 @@
+import logging
 import requests
 import json
 import re
@@ -5,6 +6,7 @@ from typing import Type
 from pydantic import BaseModel, ValidationError
 from models.adapters.llm_adapter import ILlmAdapter
 
+logger = logging.getLogger(__name__)
 
 class RithumLlmApiAdapter(ILlmAdapter):
     def __init__(self, api_token: str,
@@ -46,6 +48,7 @@ class RithumLlmApiAdapter(ILlmAdapter):
 
         resp = requests.post(self.base_url_completions, headers=self.headers, json=body)
         if resp.status_code != 200:
+            logger.error("Request failed. Status: %s, Response: %s", resp.status_code, resp.text)
             raise Exception(f"Error {resp.status_code}: {resp.text}")
 
         data = resp.json()
