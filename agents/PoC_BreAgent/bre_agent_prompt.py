@@ -158,7 +158,12 @@ BRE_AGENT_PROMPT = """
         - Do NOT return a single string containing commas.  
       </DESCRIPTION>
       <PARAMETERS>
-        <PARAMETER name="filters">
+          <PARAMETER name="user_query">
+            The exact raw text of the user’s request, with no modification, rephrasing, or summarization.  
+            Preserve the wording exactly as the user entered it.  
+            This text will be used for semantic retrieval of relevant functions, so accuracy depends on fidelity.  
+          </PARAMETER>
+          <PARAMETER name="filters">
               A list of one or more filters to narrow down the available functions.  
               Valid filters are:                
                   "math", "compare", "round", "precision", "number", "numeric", "convert", "cast", "validate", "aggregate",
@@ -175,7 +180,7 @@ BRE_AGENT_PROMPT = """
                   "ads", "bid", "promotion",
                   "inventory", "dc-quantity", "vendor-cost",
                   "advanced", "eval"
-            </PARAMETER>
+          </PARAMETER>
       </PARAMETERS>
     </FUNCTION>
 

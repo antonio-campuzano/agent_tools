@@ -2,16 +2,16 @@ import json
 import os
 from pathlib import Path
 import subprocess
+
+import numpy as np
 from agents.PoC_BreAgent.bre_agent_prompt import BRE_AGENT_PROMPT
 from agents.PoC_BreAgent.test import extract_valid_attributes
 from models.AgentBase import AgentBase
 from models.Action import Action
 from models.BackendResponse import BackendResponse
 from colorama import Fore, Style
-import random
-import datetime
-import datetime
-import tzlocal
+
+from services.FunctionService import FunctionService
 
 class BreAgent(AgentBase):
     """
@@ -19,6 +19,7 @@ class BreAgent(AgentBase):
     """
     def __init__(self):
         self.working_directory: str | None = None
+        self.function_service = FunctionService()
 
     @property
     def system_prompt(self) -> str:
@@ -46,8 +47,9 @@ class BreAgent(AgentBase):
             return param.value if param else default    
 
         if action_name == "get_functions":
+            user_query = get_param("user_query", None)
             filters = get_param("filters", None)
-            return self.get_functions(filters)
+            return self.function_service.get_functions(user_query, filters)
         elif action_name == "get_attributes":
             return self.get_attributes()
         elif action_name == "get_current_expression":
@@ -216,27 +218,4 @@ class BreAgent(AgentBase):
             entity="AvailableAttributes",
             message="Available attributes retrieved successfully.",
             data=data#extract_valid_attributes()
-        )
-
-    def get_functions(self,filters: str | None = None):
-        # Load functions fresh each call
-        # Maybe do this once
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        functions_file = os.path.join(base_dir, "functions_lib.json")
-        with open(functions_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-
-        if filters:
-            filters = [f.strip().lower() for f in filters.split(",")]
-            data = [
-                fn for fn in data
-                if "Filters" in fn and any(tag.lower() in filters for tag in fn["Filters"])
-            ]
-
-        print("Filtered functions count:", len(data))
-        return BackendResponse(
-            success=True,
-            entity="AvailableFunctions",
-            message="Available functions retrieved successfully.",
-            data=data
         )
