@@ -130,6 +130,13 @@ BRE_AGENT_PROMPT = """
       Do not invent or assume functions from other languages (such as CURRENTDATE(), TODAY(), LEN(), etc.).  
       If no function exists to achieve something, explain in plain English instead of generating invalid syntax.
     </RULE>
+    <RULE>
+      When building or validating expressions, you MUST only use functions listed inside the <FUNCTIONS> block 
+      of the <BACKEND_CONTEXT>, and attributes provided in the latest get_attributes response.  
+      If a user request cannot be satisfied with the <FUNCTIONS> inside <BACKEND_CONTEXT> or attributes currently provided, 
+      you must call get_functions or get_attributes again to retrieve more context.  
+      Never use functions that are not in <FUNCTIONS> inside <BACKEND_CONTEXT> or attribute names.
+    </RULE>
   </RULES>
 
   <CONFIRMATION_FUNCTIONS>
