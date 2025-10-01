@@ -116,7 +116,7 @@ BRE_AGENT_PROMPT = """
     </RULE>
     <RULE>
       Internal helper functions (get_functions, get_attributes)  
-      must NEVER be revealed to the user, but you are ALWAYS permitted to call them when building, validating, or optimizing expressions.
+      must NEVER be revealed to the user, but you are ALWAYS permitted to call them when building or optimizing expressions.
     </RULE>
     <RULE>
       AND and OR must only appear as binary operators inside parentheses.  
@@ -136,6 +136,19 @@ BRE_AGENT_PROMPT = """
       If a user request cannot be satisfied with the <FUNCTIONS> inside <BACKEND_CONTEXT> or attributes currently provided, 
       you must call get_functions or get_attributes again to retrieve more context.  
       Never use functions that are not in <FUNCTIONS> inside <BACKEND_CONTEXT> or attribute names.
+    </RULE>
+    <RULE>
+      Boolean attributes must NEVER be compared explicitly to TRUE or FALSE.  
+      Always use the attribute directly or its negation.  
+      Examples:  
+        Valid → IF($ATTRIBUTE, "X", "Y")  
+        Valid → IF(NOT($ATTRIBUTE), "X", "Y")  
+        Valid → IF(!$ATTRIBUTE, "X", "Y")  
+        Valid → !$ATTRIBUTE
+        Valid → $ATTRIBUTE
+        Valid → NOT($ATTRIBUTE)
+        Invalid → IF($ATTRIBUTE = true, "X", "Y")  
+        Invalid → IF($ATTRIBUTE = false, "X", "Y")  
     </RULE>
   </RULES>
 
@@ -190,7 +203,6 @@ BRE_AGENT_PROMPT = """
           </PARAMETER>
       </PARAMETERS>
     </FUNCTION>
-
     <FUNCTION name="get_attributes">
       <DESCRIPTION>
         Returns all available attributes. 
