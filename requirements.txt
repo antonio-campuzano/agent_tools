@@ -1,2 +1,7 @@
 fastapi
 uvicorn
+# Added for PydanticAI migration layer
+pydantic-ai
+requests
+ollama
+colorama
