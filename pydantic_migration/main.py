@@ -3,8 +3,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from agents.PoC_BreAgent.BreAgent import BreAgent
+from models.adapters.rithum_llm_adapter import RithumLlmApiAdapter
 from pydantic_migration.agents.BreAgent.bre_agent import build_bre_agent
 from pydantic_migration.providers.SITProvider import LastUserSuffix, SITChatModel, SITProvider
+from pydantic_migration.services.ConversationManagerServiceV1WithEvents import ConversationManagerServiceV1WithEvents
 from pydantic_migration.services.ConversationManagerServiceV2 import ConversationManagerServiceV2
 from pydantic_ai.models.gemini import GeminiModel
 from pydantic_ai.providers.google_gla import GoogleGLAProvider
@@ -66,9 +69,9 @@ def get_agent(model_name: str):
         return MODEL_REGISTRY["rithum-sit"]  # default
     return MODEL_REGISTRY[model_name]
 
-conversation_manager = ConversationManagerServiceV2()
-
-conversation_manager = ConversationManagerServiceV2()
+conversation_manager_v2 = ConversationManagerServiceV2()
+llm_adapter = RithumLlmApiAdapter(api_token=SIT_API_TOKEN)
+conversation_manager_v1 = ConversationManagerServiceV1WithEvents(llm_adapter=llm_adapter, agent=BreAgent())
 
 class StartConversationRequest:
     def __init__(self, user_input: str):
@@ -86,8 +89,16 @@ async def start_conversation(request: Request):
     agent = get_agent(model_name)
 
     dto = StartConversationRequest(user_input=payload["user_input"])
-    conversation_id = conversation_manager.start_conversation_async(agent, dto.user_input)
-    convo_obj = conversation_manager.get_conversation_object(conversation_id)
+
+    # Select conversation manager based on model
+    if model_name == "google":
+        # V2 expects (agent, user_input)
+        conversation_id = conversation_manager_v2.start_conversation_async(agent, dto.user_input)
+        convo_obj = conversation_manager_v2.get_conversation_object(conversation_id)
+    else:
+        # Default to SIT -> V1 (signature only user_input)
+        conversation_id = conversation_manager_v1.start_conversation_async(dto.user_input)
+        convo_obj = conversation_manager_v1.get_conversation_object(conversation_id)
     return convo_obj
 
 
@@ -101,25 +112,45 @@ async def send_message(request: Request, conversation_id: str):
     agent = get_agent(model_name)
 
     dto = StartConversationRequest(user_input=payload["user_input"])
-    try:
-        _status = await conversation_manager.handle_followup(agent, conversation_id, dto.user_input)
-    except ValueError:
-        raise HTTPException(status_code=404, detail="Conversation not found")
-
-    convo_obj = conversation_manager.get_conversation_object(conversation_id)
+    if model_name == "google":
+        try:
+            await conversation_manager_v2.handle_followup(agent, conversation_id, dto.user_input)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        convo_obj = conversation_manager_v2.get_conversation_object(conversation_id)
+    else:
+        # For V1 we enqueue another async turn
+        conversation_manager_v1.send_message_async(dto.user_input, conversation_id)
+        convo_obj = conversation_manager_v1.get_conversation_object(conversation_id)
     return convo_obj
 
 
 @app.get("/conversation/{conversation_id}/messages")
 def conversation_messages(conversation_id: str):
-    messages = conversation_manager.get_conversation(conversation_id)
-    if not messages:
+    # Try V2 first, then V1
+    if conversation_id in conversation_manager_v2._store:
+        messages = conversation_manager_v2.get_conversation(conversation_id)
+        if not messages:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        return conversation_manager_v2.get_conversation_object(conversation_id)
+    elif conversation_id in conversation_manager_v1._store:
+        messages = conversation_manager_v1.get_conversation(conversation_id)
+        if not messages:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        return conversation_manager_v1.get_conversation_object(conversation_id)
+    else:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    return conversation_manager.get_conversation_object(conversation_id)
 
 @app.get("/conversation/{conversation_id}/finish")
 def conversation_finish(conversation_id: str):
-    conversation_manager.end_conversation(conversation_id)
+    # Remove conversation from whichever manager holds it
+    if conversation_id in conversation_manager_v2._store:
+        conversation_manager_v2.end_conversation(conversation_id)
+    elif conversation_id in conversation_manager_v1._store:
+        # V1 does not expose explicit end; mimic by deleting internal store entry
+        conversation_manager_v1._store.pop(conversation_id, None)
+    else:
+        raise HTTPException(status_code=404, detail="Conversation not found")
     return {"status": "ended", "conversation_id": conversation_id}
 
 
