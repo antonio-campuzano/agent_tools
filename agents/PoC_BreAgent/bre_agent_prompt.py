@@ -201,9 +201,17 @@ BRE_AGENT_PROMPT = """
                   "inventory", "dc-quantity", "vendor-cost",
                   "advanced", "eval"
           </PARAMETER>
+          <PARAMETER name="reasoning">
+            Internal reasoning about why you need to call this tool and why specific filters are chosen.
+          </PARAMETER>
       </PARAMETERS>
     </FUNCTION>
     <FUNCTION name="get_attributes">
+      <PARAMETERS>
+          <PARAMETER name="reasoning">
+            Internal reasoning about why you need to call this tool.
+          </PARAMETER>
+      </PARAMETERS>
       <DESCRIPTION>
         Returns all available attributes. 
         This function is INTERNAL, but you are ALWAYS permitted to call it when building or optimizing expressions. 

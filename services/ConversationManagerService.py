@@ -145,21 +145,7 @@ class ConversationManagerService:
                 print(f"{Fore.BLUE}PROPOSAL{Style.RESET_ALL}\n{proposal.message}\n")
             proposal.conversation_id = conversation_id
             return proposal
-
-    # def send_user_input(self,user_input):
-    #     # start conversation and generate an id
-    #     #generate guid for conversation id
-    #     conversation_id = str(uuid.uuid4())
-    #     self.memory.start_session(conversation_id,self.agent.system_prompt)
-    #     # take all conversation history from memory
-    #     # send input to llm
-    #     self.send_message(user_input,conversation_id)   
-    #     self.apply_actions(conversation_id)
-    #     while self.memory.get_session_last_response(conversation_id).conversation_state == ConversationState.RETRIEVING_USER_DATA:
-    #         self.apply_actions(conversation_id)
-    #     if self.memory.get_session_last_response(conversation_id).conversation_state == ConversationState.WAITING_CONFIRMATION:
-    #         return self.handle_waiting_confirmation(conversation_id)
-
+   
     def _run_conversation_flow(self, conversation_id: str, user_input: str):
             """
             Internal: performs what start_conversation previously did (blocking),
@@ -203,19 +189,6 @@ class ConversationManagerService:
         # Enqueue background job
         self._task_queue.put((conversation_id, user_input))
         return conversation_id
-
-    # (Keep the existing synchronous start_conversation if still needed)
-    # def start_conversation(self,user_input):
-    #     # existing synchronous behavior unchanged
-    #     conversation_id = str(uuid.uuid4())
-    #     self.memory.start_session(conversation_id,self.agent.system_prompt)
-    #     self.send_message(user_input,conversation_id)
-    #     self.apply_actions(conversation_id)
-    #     while self.memory.get_session_last_response(conversation_id).conversation_state == ConversationState.RETRIEVING_USER_DATA:
-    #         self.apply_actions(conversation_id)
-    #     if self.memory.get_session_last_response(conversation_id).conversation_state == ConversationState.WAITING_CONFIRMATION:
-    #         return self.handle_waiting_confirmation(conversation_id)
-    #     return conversation_id  # (optional: return something consistent)
 
     def shutdown(self):
         self._task_queue.put(None)

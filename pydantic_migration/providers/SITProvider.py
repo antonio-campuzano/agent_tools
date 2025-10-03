@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any, AsyncIterator
 from contextlib import asynccontextmanager
+import uuid
 
 from openai import AsyncOpenAI
 from pydantic_ai.providers import Provider
@@ -103,6 +104,40 @@ class SITChatModel(OpenAIChatModel):
     from pydantic_ai.usage import RequestUsage
     from pydantic_ai import ModelHTTPError
 
+
+
+    def dump_request(payload: dict, resp: Any = None):
+        ts = datetime.utcnow().strftime("%Y%m%d-%H%M%S")
+        uid = uuid.uuid4().hex[:8]
+        LOG_DIR = Path("llm_requests")
+        LOG_DIR.mkdir(exist_ok=True)
+        fname = LOG_DIR / f"req_{ts}_{uid}.json"
+
+        dump = {"timestamp": ts, "payload": payload}
+
+        if resp is not None:
+            try:
+                if hasattr(resp, "model_dump"):
+                    safe_resp = resp.model_dump()
+                elif hasattr(resp, "to_dict"):
+                    safe_resp = resp.to_dict()
+                elif hasattr(resp, "json"):  # openai-python style
+                    safe_resp = json.loads(resp.json())
+                else:
+                    safe_resp = str(resp)
+                dump["response"] = safe_resp
+                usage = safe_resp.get("usage", {})
+                dump["usage"] = {
+                    "prompt_tokens": usage.get("prompt_tokens"),
+                    "completion_tokens": usage.get("completion_tokens"),
+                    "total_tokens": usage.get("total_tokens"),
+                }
+            except Exception as e:
+                dump["response_error"] = str(e)
+
+        fname.write_text(json.dumps(dump, indent=2, default=str))
+        return fname
+
   
     @asynccontextmanager
     async def request_stream(self, messages, model_settings, model_request_parameters, run_context):
@@ -119,6 +154,7 @@ class SITChatModel(OpenAIChatModel):
         guid = getattr(model_request_parameters, "guid", "no-guid")
 
         # --- llamada normal (sin stream=True) ---
+        self.dump_request(payload)
         try:
             completion = await self.client.chat.completions.create(**payload)
         except Exception as e:

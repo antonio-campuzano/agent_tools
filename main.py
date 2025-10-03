@@ -65,6 +65,8 @@ from models.adapters.rithum_llm_adapter import RithumLlmApiAdapter
 from services.ConversationManagerService import ConversationManagerService
 from fastapi.middleware.cors import CORSMiddleware
 
+from services.ConversationManagerServiceV1WithEvents import ConversationManagerServiceV1WithEvents
+
 app = FastAPI()
 
 app.add_middleware(
@@ -74,9 +76,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-RITHUM_TOKEN = os.getenv("RITHUM_TOKEN")
-llm_adapter = RithumLlmApiAdapter(api_token=RITHUM_TOKEN)
-conversation_manager = ConversationManagerService(llm_adapter=llm_adapter, agent=BreAgent())
+SIT_API_TOKEN = os.getenv("SIT_API_TOKEN")
+llm_adapter = RithumLlmApiAdapter(api_token=SIT_API_TOKEN)
+conversation_manager = ConversationManagerServiceV1WithEvents(llm_adapter=llm_adapter, agent=BreAgent())
 
 class StartConversationRequest:
     def __init__(self, user_input: str, session_id: str | None = None):
@@ -118,7 +120,7 @@ async def start_conversation(request: Request):
 @app.get("/conversation/{conversation_id}/messages")
 def conversation_messages(conversation_id: str):
     try:
-        messages = conversation_manager.memory.get_session_responses(conversation_id)
+        messages = conversation_manager.get_conversation_object(conversation_id)
     except KeyError:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return messages
