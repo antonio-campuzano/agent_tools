@@ -7,12 +7,10 @@
             "request": "launch",
             "module": "uvicorn",
             "args": [
-                "pydantic_migration.main:app",
+                "business_rule_editor_PoC.main:app",
                 "--reload",
                 "--host", "127.0.0.1",
-                "--port", "8000",
-                "--ssl-keyfile", "key.pem",
-                "--ssl-certfile", "cert.pem"
+                "--port", "8000"
             ],
             "jinja": true,
             "justMyCode": true,

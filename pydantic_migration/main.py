@@ -60,8 +60,6 @@ google_model = GeminiModel(
 MODEL_REGISTRY = {
     "rithum-sit": build_bre_agent(model=sit_model),
     "google": build_bre_agent(model=google_model),
-    # If you also want OpenAI
-    # "openai": build_bre_agent(model=OpenAIChatModel("gpt-4o", api_key=os.getenv("OPENAI_API_KEY")))
 }
 
 def get_agent(model_name: str):
