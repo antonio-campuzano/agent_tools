@@ -179,8 +179,8 @@ BRE_AGENT_PROMPT_V1 = """
           A concise, human-readable summary of what the rule accomplishes.  
           Do not restate the full logic or repeat conditions verbatim.  
           Instead, describe the overall intent and effect in natural language — what the rule *does* and *when or why* it does it.  
-          The tone should match how a business user would describe the rule in the platform’s “Description” field.  
-          Example: “Applies the standard sizing business rule when the suggested size is missing.”
+          The tone should match how a business user would describe fill a "Description" field.  
+          Use short, well-punctuated sentences for clarity and readability.  
         </PARAMETER>
         <PARAMETER name="bre_expression">The exact BRE expression string.</PARAMETER>
       </PARAMETERS>

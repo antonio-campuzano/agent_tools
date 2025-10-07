@@ -229,6 +229,50 @@ class FunctionServiceV2:
         lines.append("</BACKEND_CONTEXT>")
         return "\n".join(lines)
 
+    # Lighter version, tokens reduction for LLM context
+    def format_functions_for_llm(self, functions: list[dict]) -> str:
+        """
+        Produces a compact, LLM-optimized summary of available BRE functions.
+
+        Philosophy:
+        - Remove XML overhead (tags, filters, groups, categories)
+        - Keep only what's semantically useful for the model: name, short description, and example
+        - One function per line for easy token scanning
+        - Uses natural language phrasing to help the model infer usage patterns
+
+        Example output:
+            <BACKEND_CONTEXT>
+            <FUNCTIONS_SUMMARY>
+            - ISNUMERIC: Checks whether a text string can be evaluated as a number. Example: ISNUMERIC("9.95").
+            - CEILING: Rounds a number up to the nearest whole number. Example: CEILING(1.23).
+            - JOIN: Joins multiple text strings with a given separator. Example: JOIN(",", "Hello", "World").
+            </FUNCTIONS_SUMMARY>
+            </BACKEND_CONTEXT>
+        """
+        lines = ["<BACKEND_CONTEXT>", "  <FUNCTIONS_SUMMARY>"]
+        for fn in functions:
+            name = fn.get("Name", "").strip()
+            desc = fn.get("Description", "").strip()
+            example = fn.get("ExampleUsage", "").strip().replace("&quot;", '"')
+
+            if not name:
+                continue
+
+            # Normalize description
+            if desc and not desc.endswith("."):
+                desc += "."
+            desc = desc[0].upper() + desc[1:] if desc else ""
+
+            # Compact, readable line for LLM
+            if example:
+                lines.append(f"  - {name}: {desc} Example: {example}.")
+            else:
+                lines.append(f"  - {name}: {desc}")
+
+        lines.append("  </FUNCTIONS_SUMMARY>")
+        lines.append("</BACKEND_CONTEXT>")
+        return "\n".join(lines)
+
     def get_functions(self, user_query: str, filters: str | list | None = None, top_n: int = 10):
         try:
             filt = self._normalize_filters(filters)
@@ -263,7 +307,7 @@ class FunctionServiceV2:
             return BackendResponse(
                 success=True, entity="AvailableFunctions",
                 message="Available functions retrieved successfully",
-                data=self.xml_beautify_functions(cleaned_top)
+                data=self.format_functions_for_llm(cleaned_top)
             )
         except Exception as e:
             logging.exception("Error in get_functions")

@@ -331,8 +331,14 @@ class ConversationManagerServiceV1WithEvents(BaseConversationManagerService):
     def send_message_async(self, user_input: str, conversation_id: str) -> str:
         """Queues a message for background processing (without duplicating internal user event)."""
         user_input = f"""
-        {user_input}.Based on my new query, you may fetch again some functions if you think that you need functions that there are not present in <BACKEND_CONTEXT>. **DO NOT HALUCINATE FUNCTIONS**. If you want to use a <FUNCTION> and that <FUNCTION> its not present in <BACKEND_CONTEXT> , means that you're hallucinating it, so call get_functions with proper filters to retrieve the functions that you need.Only do it if strictly necessary.
+        {user_input}.Based on my new query, you may fetch again some functions if you think that you need functions that there are not present in <BACKEND_CONTEXT>. **DO NOT HALUCINATE FUNCTIONS**. If you want to use a function and that function its not present in <FUNCTIONS_SUMMARY> section of <BACKEND_CONTEXT> , means that you're hallucinating it, so call get_functions with proper filters to retrieve the functions that you need.Only do it if strictly necessary.
         """
+        #         {user_input}. 
+        # Based on my new query, you may fetch additional functions only if you truly need ones that are NOT listed in the <FUNCTIONS_SUMMARY> section of <BACKEND_CONTEXT>.  
+        # If a function is missing from that list, it means it does not exist — do not invent or assume it.  
+        # If you believe you need a new one, call get_functions again with the proper filters to retrieve it.  
+        # Only do this if strictly necessary.  
+        # **Never hallucinate functions.**   
         self._task_queue.put((conversation_id, user_input))
         return conversation_id
 
