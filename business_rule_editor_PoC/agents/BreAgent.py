@@ -52,14 +52,7 @@ class BreAgent(AgentBase):
             filters = get_param("filters", None)
             return self.function_service.get_functions(user_query, filters)
         elif action_name == "get_attributes":
-            attr_list = self.attribute_service.get_attributes()
-            return BackendResponse(
-                success=True,
-                entity="AvailableAttributes",
-                message="Available attributes retrieved successfully.",
-                data={"attributes": attr_list}
-            )
-            return 
+            return self.attribute_service.get_attributes_backend_context()
         elif action_name == "propose_expression_to_user":
             plain_english = get_param("plain_english", "")
             bre_expression = get_param("bre_expression", "")
@@ -80,6 +73,7 @@ class BreAgent(AgentBase):
             return self.propose_expression_to_user(plain_english, bre_expression)
     
     def propose_expression_to_user(self, plain_english: str, bre_expression: str):
+        # Simple pass-through; validation happens in ConversationManager flow.
         message = f"Proposed BRE Expression:\n{bre_expression}\n\nPlain English Explanation:\n{plain_english}"
         return BackendResponse(
             success=True,

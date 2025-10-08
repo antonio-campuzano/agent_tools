@@ -1,0 +1,20 @@
+{
+  "status_code": 200,
+  "ok": true,
+  "reason": "OK",
+  "url": "https://genai-api.sit.rithum.com/openai/v1/chat/completions",
+  "headers": {
+    "Server": "awselb/2.0",
+    "Date": "Wed, 08 Oct 2025 06:37:20 GMT",
+    "Content-Type": "application/json",
+    "Content-Length": "1201",
+    "Connection": "keep-alive",
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Headers": "Authorization,Content-Type",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Origin": "*"
+  },
+  "elapsed_seconds": 10.993254,
+  "text": "{\"id\": \"chatcmpl-4c2731106867411c827c6cac449e1245\", \"object\": \"chat.completion\", \"created\": 1759905430, \"model\": \"qwen3-8b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"<think>\\n\\n</think>\\n\\n{\\n  \\\"text\\\": \\\"The user wants to join the product name, diameter, and color into a single string separated by commas. I need to confirm if the required attributes (product name, diameter, color) are available.\\\",\\n  \\\"conversation_state\\\": \\\"retrieving_user_data\\\",\\n  \\\"actions\\\": [\\n    {\\n      \\\"name\\\": \\\"get_attributes\\\",\\n      \\\"parameters\\\": [\\n        {\\\"type\\\": \\\"string\\\", \\\"field\\\": \\\"reasoning\\\", \\\"value\\\": \\\"To join the product name, diameter, and color into one string, I need to confirm the exact attribute names for these values.\\\"}\\n      ]\\n    }\\n  ]\\n}\", \"refusal\": null, \"annotations\": null, \"audio\": null, \"function_call\": null, \"tool_calls\": [], \"reasoning_content\": null}, \"logprobs\": null, \"finish_reason\": \"stop\", \"stop_reason\": null}], \"service_tier\": null, \"system_fingerprint\": null, \"usage\": {\"prompt_tokens\": 1734, \"total_tokens\": 1869, \"completion_tokens\": 135, \"prompt_tokens_details\": null}, \"prompt_logprobs\": null, \"kv_transfer_params\": null}",
+  "attempted_json_parse": false
+}

@@ -12,7 +12,9 @@ from business_rule_editor_PoC.models.Action import Action
 from business_rule_editor_PoC.models.Response import Response
 from business_rule_editor_PoC.models.BackendResponse import BackendResponse
 from business_rule_editor_PoC.models.ConversationState import ConversationState
+from business_rule_editor_PoC.utils.backend_context_merge import BackendContextMergeService
 from business_rule_editor_PoC.utils.bre_expression_normalizer import BreExpressionNormalizer
+from business_rule_editor_PoC.services.AttributeService import AttributeServiceV2
 from .BaseConversationManagerService import BaseConversationManagerService
 
 class ConversationManagerServiceV1WithEvents(BaseConversationManagerService):
@@ -216,9 +218,19 @@ class ConversationManagerServiceV1WithEvents(BaseConversationManagerService):
         if conversation_state == ConversationState.RETRIEVING_USER_DATA:
             user_data_result = self.retrieve_user_data(conversation_id)
             if len(user_data_result) > 0:
-                # Feedback to LLM, but WITHOUT user event
+                existing_prompt = self.memory.get_system_prompt(conversation_id)
+                merged_prompt = existing_prompt
+
+                for entry in user_data_result:
+                    if entry.get("action_result") and isinstance(entry.get("data"), str):
+                        merged_prompt = BackendContextMergeService.merge_backend_context(
+                            merged_prompt,
+                            entry["data"]
+                        )
+
+                self.memory.update_system_prompt(conversation_id, merged_prompt)
                 self.send_message(
-                    f"This is not the user. This is a backend response for you to have more context : \n {user_data_result}",
+                    "Context updated with the latest <BACKEND_CONTEXT>. Run the capability check now: list the minimal functions and attributes needed for the last user request. If all are present in <FUNCTIONS_SUMMARY> and <ATTRIBUTES_SUMMARY>, do NOT call get_functions or get_attributes. Immediately build the BRE expression and call propose_expression_to_user with conversation_state=\"waiting_confirmation\". Only if a required function or attribute is missing, call get_functions/get_attributes with precise filters to fetch the missing items.",
                     conversation_id
                 )
 
@@ -261,6 +273,28 @@ class ConversationManagerServiceV1WithEvents(BaseConversationManagerService):
         args = self._normalize_tool_call_args(propose)
         plain_english = args.get("plain_english")
         bre_expression = args.get("bre_expression")
+        # # --- Validation of function usage BEFORE moving to waiting_confirmation ---
+        # if isinstance(bre_expression, str) and bre_expression.strip():
+        #     try:
+        #         used_functions = BreFunctionExtractor.extract_functions(bre_expression)
+        #         allowed = { (fn.get("Name") or "").upper() for fn in self.agent.function_service.functions }
+        #         unknown = sorted({f for f in used_functions if f and f not in allowed})
+        #     except Exception as e:
+        #         unknown = []
+        #         logging.exception("Function validation failed: %s", e)
+        #     if unknown:
+        #         # Feed back to LLM (internal) requesting a corrected expression WITHOUT emitting waiting_confirmation
+        #         guidance = (
+        #             "This is not the user. The expression you proposed contains unknown or unsupported function names: "
+        #             + ", ".join(unknown) + ". "
+        #             "You MUST only use functions present in <FUNCTIONS_SUMMARY> of the current <BACKEND_CONTEXT>. "
+        #             "If you truly need a missing function, first call get_functions with precise filters to retrieve it. "
+        #             "Regenerate ONLY a single corrected BRE expression (no commentary) using existing functions. "
+        #             "Return it again via propose_expression_to_user with conversation_state=\"waiting_confirmation\"."
+        #         )
+        #         # Keep state as processing and send internal corrective message
+        #         self.send_message(guidance, conversation_id)
+        #         return  # Do not proceed to waiting_confirmation yet
 
         # 1) state_update(waiting_confirmation)
         self.update_state(conversation_id, "waiting_confirmation", emit_event=True)

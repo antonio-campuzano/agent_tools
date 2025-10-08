@@ -33,6 +33,36 @@ class SessionMemoryV2:
     def clear_session(self, conversation_id: str):
         del self.chat_sessions[conversation_id]
         
+
+    def update_system_prompt(self, conversation_id: str, new_prompt: str):
+        """
+        Replace the stored system prompt (first message) for a given conversation.
+        Keeps all other messages intact.
+        """
+        if conversation_id not in self.chat_sessions:
+            raise ValueError(f"Conversation {conversation_id} not found")
+
+        session = self.chat_sessions[conversation_id]
+        if not session.messages:
+            raise ValueError(f"No messages found in conversation {conversation_id}")
+
+        # Assume first message is always the system prompt
+        session.messages[0].parts[0].text = new_prompt
+
+
+    def get_system_prompt(self, conversation_id: str) -> str:
+        """
+        Retrieve the current system prompt (first message text) for a given conversation.
+        """
+        if conversation_id not in self.chat_sessions:
+            raise ValueError(f"Conversation {conversation_id} not found")
+
+        session = self.chat_sessions[conversation_id]
+        if not session.messages:
+            return ""
+
+        return session.messages[0].parts[0].text
+
 class Session:
     def __init__(self):
         self.messages = []

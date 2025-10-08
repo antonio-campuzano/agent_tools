@@ -1,0 +1,20 @@
+{
+  "status_code": 200,
+  "ok": true,
+  "reason": "OK",
+  "url": "https://genai-api.sit.rithum.com/openai/v1/chat/completions",
+  "headers": {
+    "Server": "awselb/2.0",
+    "Date": "Wed, 08 Oct 2025 06:39:37 GMT",
+    "Content-Type": "application/json",
+    "Content-Length": "1282",
+    "Connection": "keep-alive",
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Headers": "Authorization,Content-Type",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Origin": "*"
+  },
+  "elapsed_seconds": 11.546832,
+  "text": "{\"id\": \"chatcmpl-98dc1fa05a9a474984b62f5793f48cd0\", \"object\": \"chat.completion\", \"created\": 1759905567, \"model\": \"qwen3-8b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"<think>\\n\\n</think>\\n\\n{\\n  \\\"text\\\": \\\"The CONCATENATE function is not available in the current <FUNCTIONS_SUMMARY>. I need to retrieve the list of available functions to determine the correct way to join strings in BRE.\\\",\\n  \\\"conversation_state\\\": \\\"retrieving_user_data\\\",\\n  \\\"actions\\\": [\\n    {\\n      \\\"name\\\": \\\"get_functions\\\",\\n      \\\"parameters\\\": [\\n        {\\\"type\\\": \\\"string\\\", \\\"field\\\": \\\"user_query\\\", \\\"value\\\": \\\"Join the product name, diameter, and color into one string separated by commas.\\\"},\\n        {\\\"type\\\": \\\"array\\\", \\\"field\\\": \\\"filters\\\", \\\"value\\\": [\\\"string\\\", \\\"concat\\\", \\\"join\\\", \\\"merge\\\", \\\"combine\\\", \\\"append\\\"]}\\n      ]\\n    }\\n  ]\\n}\", \"refusal\": null, \"annotations\": null, \"audio\": null, \"function_call\": null, \"tool_calls\": [], \"reasoning_content\": null}, \"logprobs\": null, \"finish_reason\": \"stop\", \"stop_reason\": null}], \"service_tier\": null, \"system_fingerprint\": null, \"usage\": {\"prompt_tokens\": 3071, \"total_tokens\": 3226, \"completion_tokens\": 155, \"prompt_tokens_details\": null}, \"prompt_logprobs\": null, \"kv_transfer_params\": null}",
+  "attempted_json_parse": false
+}

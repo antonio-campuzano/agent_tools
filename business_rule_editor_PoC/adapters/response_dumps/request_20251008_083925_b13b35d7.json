@@ -1,0 +1,20 @@
+{
+  "status_code": 200,
+  "ok": true,
+  "reason": "OK",
+  "url": "https://genai-api.sit.rithum.com/openai/v1/chat/completions",
+  "headers": {
+    "Server": "awselb/2.0",
+    "Date": "Wed, 08 Oct 2025 06:39:25 GMT",
+    "Content-Type": "application/json",
+    "Content-Length": "1456",
+    "Connection": "keep-alive",
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Headers": "Authorization,Content-Type",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Origin": "*"
+  },
+  "elapsed_seconds": 14.387605,
+  "text": "{\"id\": \"chatcmpl-221d416d46b940afa8304ed1c9c8b7bd\", \"object\": \"chat.completion\", \"created\": 1759905552, \"model\": \"qwen3-8b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"<think>\\n\\n</think>\\n\\n{\\n  \\\"text\\\": \\\"The user wants to join the product name, diameter, and color into one string separated by commas. The required attributes are ITEMTITLE, DIAMETER, and COLOR. These attributes are present in the <ATTRIBUTES_SUMMARY>. The function CONCATENATE is needed to join the strings. I will build the BRE expression and propose it to the user.\\\",\\n  \\\"conversation_state\\\": \\\"waiting_confirmation\\\",\\n  \\\"actions\\\": [\\n    {\\n      \\\"name\\\": \\\"propose_expression_to_user\\\",\\n      \\\"parameters\\\": [\\n        {\\\"type\\\": \\\"string\\\", \\\"field\\\": \\\"plain_english\\\", \\\"value\\\": \\\"Join the product name, diameter, and color into one string separated by commas.\\\"},\\n        {\\\"type\\\": \\\"string\\\", \\\"field\\\": \\\"bre_expression\\\", \\\"value\\\": \\\"CONCATENATE($ITEMTITLE, \\\\\\\", \\\\\\\", $DIAMETER, \\\\\\\", \\\\\\\", $COLOR)\\\"}\\n      ]\\n    }\\n  ]\\n}\", \"refusal\": null, \"annotations\": null, \"audio\": null, \"function_call\": null, \"tool_calls\": [], \"reasoning_content\": null}, \"logprobs\": null, \"finish_reason\": \"stop\", \"stop_reason\": null}], \"service_tier\": null, \"system_fingerprint\": null, \"usage\": {\"prompt_tokens\": 2866, \"total_tokens\": 3066, \"completion_tokens\": 200, \"prompt_tokens_details\": null}, \"prompt_logprobs\": null, \"kv_transfer_params\": null}",
+  "attempted_json_parse": false
+}

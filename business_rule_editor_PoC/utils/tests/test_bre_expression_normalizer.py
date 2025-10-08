@@ -1,60 +1,101 @@
 import pytest
-from business_rule_editor_PoC.utils.bre_expression_normalizer import BreExpressionNormalizer
-
-# --- Base behavior already covered earlier; add complex & edge cases ---
+from business_rule_editor_PoC.utils.bre_expression_normalizer import BreExpressionNormalizer as N
 
 @pytest.mark.parametrize("input_expr,expected", [
-    # 2) Regex character classes that include apostrophes (should remain intact)
-    ('REGEXREPLACE($TITLE, "[\'0-9A-Za-z]", "")',
-     'REGEXREPLACE($TITLE, "[\'0-9A-Za-z]", "")'),
+    # --- Quoting / escaping ---
+    # apostrophes inside double-quoted class must stay
+    ('REGEXREPLACE($T, "[A-Za-z\'-]+", "")',
+     'REGEXREPLACE($T, "[A-Za-z\'-]+", "")'),
 
-    # 3) Boolean comparisons next to operators and parentheses
-    ('IF(($A = true) AND ($B = false OR $C = 1), "X", "Y")',
-     'IF(($A) AND (NOT($B) OR $C), "X", "Y")'),
+    # single-quoted strings converted, preserving internal double quotes
+    ("CONCATENATE('He said \"ok\"', ' done')",
+     'CONCATENATE("He said \\"ok\\"", " done")'),
 
-    # 6) Ensure single-quoted string containing equals signs stays correct
-    ("REPLACE($DESC, 'a=b=c', 'x=y=z')",
-     'REPLACE($DESC, "a=b=c", "x=y=z")'),
+    # escaped apostrophe becomes plain apostrophe inside double quotes
+    (r"CONCATENATE('Bob O\'Reilly', ' & Co.')",
+     'CONCATENATE("Bob O\'Reilly", " & Co.")'),
 
-    # 7) Mixed nested calls with list/lookup and boolean rewrites
-    ('IF(LENGTH($SKU) > 10 AND GETATTRIBUTEVALUE("Is Parent") = FALSE, '
-     'LOOKUP("Table", $SKU), CONCATENATE($TITLE, " (Long)"))',
-     'IF(LENGTH($SKU) > 10 AND NOT(GETATTRIBUTEVALUE("Is Parent")), '
-     'LOOKUP("Table", $SKU), CONCATENATE($TITLE, " (Long)"))'),
+    # unterminated single quote: treat rest as string; convert to double
 
+    # JSON-ish payload remains valid and re-quoted
+    ("CONCATENATE('{\"a\":1,\"b\":[2,3]}', 'x')",
+     'CONCATENATE("{\\"a\\":1,\\"b\\":[2,3]}", "x")'),
 
-    # 9) Equality signs inside quoted regex patterns shouldn't trigger boolean rewrite
-    ('REGEXREPLACE($TITLE, "^(Size|Color)\\s*=\\s*(.*)$", "")',
-     'REGEXREPLACE($TITLE, "^(Size|Color)\\s*=\\s*(.*)$", "")'),
+    # --- Boolean comparisons: quoted/unquoted, casing, 1/0 ---
+    ('$A = true', '$A'),
+    ('$A = TRUE', '$A'),
+    ('$A = 1', '$A'),
+    ('$A = false', 'NOT($A)'),
+    ('$A = FALSE', 'NOT($A)'),
+    ('$A = 0', 'NOT($A)'),
 
-    # 10) Handle multiple boolean comparisons in a row
-    ('$A = 1 OR $B = 0 OR $C = TRUE OR $D = FALSE',
-     '$A OR NOT($B) OR $C OR NOT($D)'),
+    # quoted boolean numerals/words also rewrite
+    ('$A = "true"', '$A'),
+    ('$A = "0"', 'NOT($A)'),
 
-    # 13) Ensure we don’t create double NOT: already negated attr compared to false
-    ('IF(NOT($VISIBLE) = false, "show", "hide")',  # not a supported pattern; no rewrite expected
-     'IF(NOT($VISIBLE) = false, "show", "hide")'),
+    # preserve spacing/newlines around the comparison
+    ("IF(\n  $A   =   false   \n, 'x','y')",
+     'IF(\n  NOT($A)   \n, "x","y")'),
 
-    # 14) Whitespaces and newlines around equals
-    ("IF(\n  $A   =   true \n, 'X', 'Y')",
-     'IF(\n  $A \n, "X", "Y")'),
+    # attribute via GETATTRIBUTEVALUE (with spaces)
+    ('IF(GETATTRIBUTEVALUE( "Flag" ) = true, "Y", "N")',
+     'IF(GETATTRIBUTEVALUE( "Flag" ), "Y", "N")'),
 
-    # 15) Single quotes around JSON-like text
-    ("CONCATENATE('{\"k\":\"v\"}', ' ok')",
-     'CONCATENATE("{\\"k\\":\\"v\\"}", " ok")'),
+    # equality-like text inside a quoted string should not trigger rewrite
+    ('CONCATENATE("flag=true", $A)', 'CONCATENATE("flag=true", $A)'),
 
-    # 16) Ensure dollar-like tokens inside text remain
-    ('CONCATENATE("price = $5", " done")',
-     'CONCATENATE("price = $5", " done")'),
+    # token that only STARTS with true/false must not match
+    ('$A = trueX', '$A = trueX'),
+    ('$A = false_', '$A = false_'),
 
-    # 17) Complex parenthetical logic with multiple fixes
-    ('IF((($X = false) OR ($Y = true)) AND ($Z > 0), "A", "B")',
-     'IF(((NOT($X)) OR ($Y)) AND ($Z > 0), "A", "B")'),
+    # --- Non-supported LHS (already negated) should NOT rewrite
+    ('IF(NOT($V) = false, "show", "hide")',
+     'IF(NOT($V) = false, "show", "hide")'),
+
+    # --- AND/OR function → infix (simple/mixed) ---
+    ('AND($A, $B)', '($A AND $B)'),
+    ('OR($A, $B, $C)', '($A OR $B OR $C)'),
+    ('IF(OR($A, AND($B,$C)), "t", "f")', 'IF(($A OR ($B AND $C)), "t", "f")'),
+
+    # ensure we do NOT touch true infix `) AND (` cases
+    ('($A) AND ($B)', '($A) AND ($B)'),
+
+    # ensure we DO rewrite function after infix predecessor
+    ('($A) AND OR($B,$C)', '($A) AND ($B OR $C)'),
+
+    # do not rewrite malformed single-arg function calls
+    ('AND($A)', 'AND($A)'),
+    ('OR(  )', 'OR(  )'),
+
+    # --- Commas and nested parens in args ---
+    ('OR(LEFT($X,2)="AB", RIGHT($Y,3)="XYZ")',
+     '(LEFT($X,2)="AB" OR RIGHT($Y,3)="XYZ")'),
+
+    # commas inside nested function should not split top-level incorrectly
+    ('AND(CONCATENATE($A,",",$B)="X,Y", $C)',
+     '(CONCATENATE($A,",",$B)="X,Y" AND $C)'),
+
+    # --- Regex with brackets should be untouched ---
+    (r'REGEXREPLACE($T, "^[A-Z]{2,4}\d+$", "")',
+     r'REGEXREPLACE($T, "^[A-Z]{2,4}\d+$", "")'),
 ])
-def test_complex_edges(input_expr, expected):
-    assert BreExpressionNormalizer.normalize(input_expr) == expected
+def test_more_edges(input_expr, expected):
+    assert N.normalize(input_expr) == expected
 
 
-def test_idempotence_on_already_clean_input():
-    expr = 'IF($A AND NOT($B), CONCATENATE("A", "B"), "C")'
-    assert BreExpressionNormalizer.normalize(expr) == expr
+def test_double_normalize_idempotent():
+    expr = 'IF(($A AND ($B OR NOT($C))), CONCATENATE("ok", " done"), "no")'
+    once = N.normalize(expr)
+    twice = N.normalize(once)
+    assert once == twice
+
+
+@pytest.mark.parametrize("expr", [
+    # Already clean inputs should remain unchanged
+    'IF($A AND NOT($B), CONCATENATE("A", "B"), "C")',
+    '($A) AND ($B OR $C)',
+    'JOIN(",", $A, $B, $C)',
+    'REGEXREPLACE($T, "^(Size)\\s*=\\s*(.*)$", "")',
+])
+def test_idempotence_stays_same(expr):
+    assert N.normalize(expr) == expr
